@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>Samouslužni Kiosk POS — Naručivanje</title>
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #171a22;
+    --card: #1e222d;
+    --card-hover: #252a38;
+    --border: #2c3344;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #ff6b00;
+    --accent-soft: rgba(255, 107, 0, 0.16);
+    --green: #16a34a;
+    --green-hover: #15803d;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --blue: #3b82f6;
+    --radius: 18px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  input, textarea, select {
+    user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  /* MAIN KIOSK LAYOUT (Optimized for 23.8" 1080x1920 Portrait & Responsive) */
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+  }
+
+  /* HEADER */
+  .kiosk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    background: linear-gradient(180deg, #171b24 0%, #12151c 100%);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand-logo {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #ff7b00, #e04800);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(255, 107, 0, 0.32);
+  }
+
+  .brand-titles h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .brand-titles p {
+    margin: 3px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-reset-top {
+    background: #252b38;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+  }
+
+  .btn-admin-trigger {
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 19px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* CATEGORY TABS */
+  .category-bar {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .category-bar::-webkit-scrollbar { display: none; }
+
+  .cat-btn {
+    flex: 1 0 auto;
+    min-width: 145px;
+    padding: 15px 20px;
+    border-radius: 15px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.15s ease;
+  }
+
+  .cat-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(255, 107, 0, 0.35);
+    transform: translateY(-1px);
+  }
+
+  /* MENU ITEMS GRID */
+  .menu-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 24px 150px;
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .menu-grid { grid-template-columns: 1fr; }
+  }
+
+  .item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+    position: relative;
+  }
+
+  .item-card:active {
+    transform: scale(0.985);
+    border-color: var(--accent);
+  }
+
+  .item-card.out-of-stock {
+    opacity: 0.48;
+    pointer-events: none;
+  }
+
+  .item-img-box {
+    width: 100%;
+    height: 200px;
+    background: #13161e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .item-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .badge-stock {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(239, 68, 68, 0.95);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 99px;
+  }
+
+  .badge-sizes {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    background: rgba(14, 16, 21, 0.86);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #f1f5f9;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+
+  .item-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .item-title {
+    font-size: 21px;
+    font-weight: 800;
+    margin: 0 0 6px;
+  }
+
+  .item-desc {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 16px;
+    line-height: 1.35;
+    flex: 1;
+  }
+
+  .item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .item-price {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .item-price small {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .btn-choose {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 13px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* BOTTOM CART BAR */
+  .cart-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(20, 24, 33, 0.98);
+    border-top: 2px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+    z-index: 20;
+  }
+
+  .cart-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .cart-count-pill {
+    background: var(--accent);
+    color: #fff;
+    min-width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 900;
+  }
+
+  .cart-info-txt .lbl {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .cart-info-txt .tot {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .btn-view-cart {
+    background: #272e3d;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    border-radius: 15px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-checkout {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    padding: 18px 28px;
+    border-radius: 16px;
+    font-size: 19px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 6px 22px rgba(22, 163, 74, 0.4);
+  }
+
+  .btn-checkout:disabled {
+    background: #2a303c;
+    color: #64748b;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+  }
+
+  .btn-close {
+    background: #282f3e;
+    color: #fff;
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .modal-body {
+    padding: 22px 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .modal-footer {
+    padding: 18px 24px;
+    border-top: 1px solid var(--border);
+    background: #13161d;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  /* ITEM OPTIONS & EXTRAS */
+  .sec-label {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+
+  .variants-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .variant-option {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .variant-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .variant-option .v-name {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .variant-option .v-price {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .extras-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  @media (max-width: 560px) {
+    .extras-grid { grid-template-columns: 1fr; }
+  }
+
+  .extra-chip {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .extra-chip.checked {
+    border-color: var(--green);
+    background: rgba(22, 163, 74, 0.16);
+  }
+
+  .extra-price-tag {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .extra-chip.checked .extra-price-tag {
+    color: #4ade80;
+  }
+
+  .upsell-box {
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px dashed rgba(59, 130, 246, 0.45);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 6px;
+    border-radius: 15px;
+  }
+
+  .qty-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: none;
+    background: #2b3242;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .qty-val {
+    min-width: 38px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 900;
+  }
+
+  .btn-add-confirm {
+    flex: 1;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    height: 60px;
+    border-radius: 15px;
+    font-size: 19px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* CART LIST */
+  .cart-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .cart-row-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 4px;
+  }
+
+  .cart-row-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* RECEIPT PREVIEW MODAL */
+  .receipt-paper {
+    background: #fff;
+    color: #000;
+    font-family: "Courier New", Courier, monospace;
+    width: 330px;
+    margin: 0 auto;
+    padding: 20px 18px;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .receipt-order-num {
+    font-size: 38px;
+    font-weight: 900;
+    text-align: center;
+    border: 3px solid #000;
+    padding: 6px 0;
+    margin: 10px 0;
+  }
+
+  /* ADMIN FULLSCREEN PANEL */
+  .admin-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+  }
+
+  .admin-screen.open {
+    display: flex;
+  }
+
+  .admin-topbar {
+    padding: 16px 24px;
+    background: #141821;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .admin-nav {
+    display: flex;
+    gap: 10px;
+    padding: 12px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .admin-tab-btn {
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .admin-tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .admin-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 24px 60px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  .kpi-card .k-lbl {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .kpi-card .k-val {
+    font-size: 28px;
+    font-weight: 900;
+    margin-top: 6px;
+  }
+
+  .admin-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .admin-box h3 {
+    margin: 0 0 14px;
+    font-size: 18px;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  table.data-table th, table.data-table td {
+    padding: 11px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.data-table th {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: #12151c;
+    color: #fff;
+    font-size: 15px;
+  }
+
+  .btn-sm {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #272e3d;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .btn-sm.primary { background: var(--accent); border-color: var(--accent); }
+  .btn-sm.success { background: var(--green); border-color: var(--green); }
+  .btn-sm.danger { background: var(--red); border-color: var(--red); }
+
+  /* PIN PAD */
+  .pin-display {
+    font-size: 34px;
+    letter-spacing: 12px;
+    text-align: center;
+    background: #11141b;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+    min-height: 68px;
+  }
+
+  .pin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .pin-key {
+    height: 62px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .status-ok { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+  .status-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .status-void { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+  /* THERMAL BROWSER PRINT FALLBACK */
+  #thermal-print-area {
+    display: none;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden !important;
+    }
+    #thermal-print-area, #thermal-print-area * {
+      visibility: visible !important;
+    }
+    #thermal-print-area {
+      display: block !important;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 76mm;
+      padding: 2mm;
+      background: #fff;
+      color: #000;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HEADER -->
+  <header class="kiosk-header">
+    <div class="brand-wrap">
+      <div class="brand-logo" id="hdrLogo">G</div>
+      <div class="brand-titles">
+        <h1 id="hdrTitle">PORUČI OVDE</h1>
+        <p id="hdrSub">Izaberi hranu i piće • Uzmi listić • Plati na pultu</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-reset-top" id="btnResetOrder" onclick="resetCurrentOrder()">✕ Poništi izbor</button>
+      <button class="btn-admin-trigger" title="Administracija" onclick="openPinModal()">⚙</button>
+    </div>
+  </header>
+
+  <!-- CATEGORIES -->
+  <nav class="category-bar" id="categoryBar"></nav>
+
+  <!-- ITEMS -->
+  <main class="menu-scroll">
+    <div class="menu-grid" id="menuGrid"></div>
+  </main>
+
+  <!-- PERSISTENT BOTTOM ORDER BAR -->
+  <footer class="cart-bar">
+    <div class="cart-summary" onclick="openCartModal()">
+      <div class="cart-count-pill" id="cartCount">0</div>
+      <div class="cart-info-txt">
+        <div class="lbl">Vaša porudžbina</div>
+        <div class="tot" id="cartTotal">0.00 €</div>
+      </div>
+    </div>
+    <button class="btn-view-cart" onclick="openCartModal()">Pregled</button>
+    <button class="btn-checkout" id="btnCheckout" disabled onclick="finishOrderAndPrint()">
+      <span>UZMI LISTIĆ</span>
+    </button>
+  </footer>
+</div>
+
+<!-- ITEM CUSTOMIZATION MODAL -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="mdlItemTitle">Izbor</h2>
+      <button class="btn-close" onclick="closeModal('itemModal')">✕</button>
+    </div>
+    <div class="modal-body" id="mdlItemBody"></div>
+    <div class="modal-footer">
+      <div class="qty-stepper">
+        <button class="qty-btn" onclick="changeModalQty(-1)">−</button>
+        <div class="qty-val" id="mdlQty">1</div>
+        <button class="qty-btn" onclick="changeModalQty(1)">+</button>
+      </div>
+      <button class="btn-add-confirm" id="mdlAddBtn" onclick="confirmAddToCart()">DODAJ U PORUDŽBINU</button>
+    </div>
+  </div>
+</div>
+
+<!-- CART REVIEW MODAL -->
+<div class="modal-backdrop" id="cartModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Pregled porudžbine</h2>
+      <button class="btn-close" onclick="closeModal('cartModal')">✕</button>
+    </div>
+    <div class="modal-body" id="cartModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-view-cart" onclick="resetCurrentOrder(); closeModal('cartModal');">Isprazni sve</button>
+      <button class="btn-checkout" id="btnCheckoutModal" onclick="closeModal('cartModal'); finishOrderAndPrint();">
+        POTVRDI I ODŠTAMPAJ LISTIĆ
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER COMPLETED / TICKET PRINTED MODAL -->
+<div class="modal-backdrop" id="doneModal">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="modal-header">
+      <h2>Porudžbina je spremna!</h2>
+      <button class="btn-close" onclick="closeDoneModal()">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="printStatusBanner" style="margin-bottom:14px;padding:10px 14px;border-radius:12px;font-weight:800;font-size:15px;"></div>
+      <div id="receiptPreviewContainer"></div>
+      <p style="color:var(--muted);font-size:15px;margin-top:16px;">
+        Preuzmite odštampani listić iz otvora ispod ekrana i predajte ga radniku na pultu.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-add-confirm" style="background:var(--green);" onclick="closeDoneModal()">NOVA PORUDŽBINA</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal-backdrop" id="pinModal">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-header">
+      <h2>Admin Pristup</h2>
+      <button class="btn-close" onclick="closeModal('pinModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pin-display" id="pinDisplay"></div>
+      <div class="pin-grid">
+        <button class="pin-key" onclick="pressPin('1')">1</button>
+        <button class="pin-key" onclick="pressPin('2')">2</button>
+        <button class="pin-key" onclick="pressPin('3')">3</button>
+        <button class="pin-key" onclick="pressPin('4')">4</button>
+        <button class="pin-key" onclick="pressPin('5')">5</button>
+        <button class="pin-key" onclick="pressPin('6')">6</button>
+        <button class="pin-key" onclick="pressPin('7')">7</button>
+        <button class="pin-key" onclick="pressPin('8')">8</button>
+        <button class="pin-key" onclick="pressPin('9')">9</button>
+        <button class="pin-key" onclick="pressPin('C')" style="color:var(--red);">C</button>
+        <button class="pin-key" onclick="pressPin('0')">0</button>
+        <button class="pin-key" onclick="pressPin('OK')" style="background:var(--accent);">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN FULLSCREEN -->
+<div class="admin-screen" id="adminScreen">
+  <div class="admin-topbar">
+    <div>
+      <strong style="font-size:20px;">ADMIN PANEL &amp; IZVJEŠTAJI</strong>
+      <span id="adminBridgeBadge" class="status-pill status-warn" style="margin-left:10px;">Provjera štampača...</span>
+    </div>
+    <button class="btn-sm primary" style="padding:11px 18px;font-size:15px;" onclick="closeAdmin()">← Nazad na Kiosk</button>
+  </div>
+  <div class="admin-nav">
+    <button class="admin-tab-btn active" onclick="switchAdminTab('reports', this)">1. Promet (Smjena / Dan / Mjesec / Godina)</button>
+    <button class="admin-tab-btn" onclick="switchAdminTab('menu', this)">2. Jela, Pića, Cijene i Slike</button>
+    <button class="admin-tab-btn" onclick="switchAdminTab('orders', this)">3. Istorija Listića</button>
+    <button class="admin-tab-btn" onclick="switchAdminTab('printer', this)">4. Masung Štampač i Sistem</button>
+  </div>
+  <div class="admin-content" id="adminContent"></div>
+</div>
+
+<!-- PRINT AREA FALLBACK -->
+<div id="thermal-print-area"></div>
+
+<script>
+/* =========================================================================
+   BUILT-IN OFFLINE FOOD ILLUSTRATIONS (Works 100% offline without internet)
+   ========================================================================= */
+function makeFoodSvg(bg1, bg2, emojiText, label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${bg1}"/>
+        <stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="480" height="300" fill="url(#g)"/>
+    <circle cx="240" cy="135" r="92" fill="rgba(255,255,255,0.10)"/>
+    <text x="240" y="158" font-size="92" text-anchor="middle">${emojiText}</text>
+    <text x="240" y="266" font-size="22" font-family="Arial,sans-serif" font-weight="bold" fill="rgba(255,255,255,0.88)" text-anchor="middle">${label}</text>
+  </svg>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+const BUILTIN_IMAGES = {
+  gyros_tortilla: makeFoodSvg("#3b1d0a", "#853a0e", "🌯", "GYROS TORTILJA"),
+  gyros_somun: makeFoodSvg("#3a2010", "#7c4716", "🥙", "LEPINJA / SOMUN"),
+  gyros_plate: makeFoodSvg("#2b1c10", "#6e3b14", "🍽️", "GYROS TANJIR"),
+  pizza_cap: makeFoodSvg("#451212", "#8f241e", "🍕", "PIZZA CAPRICCIOSA"),
+  pizza_marg: makeFoodSvg("#3d1712", "#9e351a", "🍕", "PIZZA MARGHERITA"),
+  pizza_kulen: makeFoodSvg("#3b0d14", "#821826", "🍕", "PIZZA KULEN"),
+  burek_meat: makeFoodSvg("#3d280c", "#8a5a19", "🥧", "BUREK SA MESOM"),
+  burek_cheese: makeFoodSvg("#3b2c11", "#947122", "🥧", "BUREK SA SIROM"),
+  yogurt_cup: makeFoodSvg("#102a45", "#1e4e79", "🥛", "DOMAĆI JOGURT"),
+  yogurt_bottle: makeFoodSvg("#102c44", "#245d8f", "🥛", "JOGURT 0.5L"),
+  cola: makeFoodSvg("#2e0b0e", "#6e141c", "🥤", "COCA-COLA"),
+  water: makeFoodSvg("#0c2938", "#165875", "💧", "VODA 0.5L")
+};
+
+/* =========================================================================
+   DEFAULT DATABASE (Exact structure from user's hand-drawn menu sketch)
+   ========================================================================= */
+const STORAGE_KEY = "KIOSK_POS_MASUNG_DB_V3";
+
+function getDefaultDb() {
+  return {
+    settings: {
+      storeName: "PORUČI OVDE",
+      storeSub: "Izaberi hranu i piće • Uzmi listić • Plati na pultu",
+      receiptFooter: "Predajte ovaj listić radniku na pultu. Prijatno!",
+      currency: "€",
+      adminPin: "1234",
+      inactivitySec: 60,
+      printerMode: "AUTO", // AUTO | ANDROID_SDK | ANDROID_USB | ANDROID_SERIAL | WEBUSB | RAWBT | BROWSER
+      serialPort: "/dev/ttyS1",
+      baudRate: 115200,
+      paperWidth: 80, // 80 or 58
+      autoCut: true,
+      cutMode: "MASUNG_HALF", // MASUNG_HALF (1B 6D 01) | MASUNG_FULL (1B 69 00) | GSV_FEED_CUT (1D 56 42 00)
+      printBarcode: true,
+      copies: 1
+    },
+    orderCounter: 1,
+    currentShift: {
+      id: "SMJENA-1",
+      startedAt: new Date().toISOString()
+    },
+    closedShifts: [],
+    categories: [
+      { id: "gyros", name: "GYROS", icon: "🥙" },
+      { id: "pizza", name: "PIZZA", icon: "🍕" },
+      { id: "burek", name: "BUREK", icon: "🥧" },
+      { id: "drinks", name: "PIĆE / JOGURTI", icon: "🥛" }
+    ],
+    extras: [
+      { id: "ex_tzatziki", name: "Tzatziki", price: 0 },
+      { id: "ex_pomfrit", name: "Pomfrit u girosu", price: 0 },
+      { id: "ex_paradajz", name: "Paradajz", price: 0 },
+      { id: "ex_luk", name: "Crveni luk", price: 0 },
+      { id: "ex_kupus", name: "Zelena salata", price: 0 },
+      { id: "ex_kecap", name: "Kečap", price: 0 },
+      { id: "ex_majonez", name: "Majonez", price: 0 },
+      { id: "ex_senf", name: "Senf", price: 0 },
+      { id: "ex_ljuto", name: "Ljuta tucana", price: 0 },
+      { id: "ex_urnebes", name: "Urnebes", price: 0.50 },
+      { id: "ex_feta", name: "Feta sir", price: 0.70 },
+      { id: "ex_meso", name: "Ekstra meso", price: 1.50 }
+    ],
+    items: [
+      {
+        id: "itm_gyros_tort",
+        catId: "gyros",
+        name: "Gyros Tortilja",
+        desc: "Svježe pečeno giros meso u mekoj tortilji sa prilozima po izboru",
+        img: BUILTIN_IMAGES.gyros_tortilla,
+        allowExtras: true,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Tortilja (L)", price: 4.50 },
+          { name: "Tortilja (XL)", price: 5.80 }
+        ]
+      },
+      {
+        id: "itm_gyros_lep",
+        catId: "gyros",
+        name: "Gyros Lepinja / Somun",
+        desc: "Hrskava topla lepinja / domaći somun punjen giros mesom i prilozima",
+        img: BUILTIN_IMAGES.gyros_somun,
+        allowExtras: true,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Mali", price: 4.00 },
+          { name: "Veliki", price: 5.30 }
+        ]
+      },
+      {
+        id: "itm_gyros_tanjir",
+        catId: "gyros",
+        name: "Gyros Tanjir",
+        desc: "Bogata porcija giros mesa na tanjiru sa pomfritom, pitom i prilozima",
+        img: BUILTIN_IMAGES.gyros_plate,
+        allowExtras: true,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Porcija Tanjir", price: 7.50 }
+        ]
+      },
+      {
+        id: "itm_pizza_cap",
+        catId: "pizza",
+        name: "Pizza Capricciosa",
+        desc: "Pelat, kačkavalj, šunka, svježi šampinjoni, origano",
+        img: BUILTIN_IMAGES.pizza_cap,
+        allowExtras: false,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Parče", price: 2.20 },
+          { name: "Cijela (32cm)", price: 7.50 },
+          { name: "Porodična (42cm)", price: 11.50 }
+        ]
+      },
+      {
+        id: "itm_pizza_marg",
+        catId: "pizza",
+        name: "Pizza Margherita",
+        desc: "Pelat, mocarela / kačkavalj, masline, origano",
+        img: BUILTIN_IMAGES.pizza_marg,
+        allowExtras: false,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Parče", price: 2.00 },
+          { name: "Cijela (32cm)", price: 6.80 }
+        ]
+      },
+      {
+        id: "itm_pizza_kulen",
+        catId: "pizza",
+        name: "Pizza Kulen / Pikant",
+        desc: "Pelat, kačkavalj, domaći kulen, feferoni, origano",
+        img: BUILTIN_IMAGES.pizza_kulen,
+        allowExtras: false,
+        upsellItemId: "itm_cola",
+        inStock: true,
+        variants: [
+          { name: "Parče", price: 2.40 },
+          { name: "Cijela (32cm)", price: 8.20 }
+        ]
+      },
+      {
+        id: "itm_burek_meso",
+        catId: "burek",
+        name: "Burek sa mesom",
+        desc: "Domaći vruć burek sa junetinom iz peći",
+        img: BUILTIN_IMAGES.burek_meat,
+        allowExtras: false,
+        upsellItemId: "itm_jogurt_casa",
+        inStock: true,
+        variants: [
+          { name: "Četvrtina (250g)", price: 2.20 },
+          { name: "Velika porcija (350g)", price: 3.00 }
+        ]
+      },
+      {
+        id: "itm_burek_sir",
+        catId: "burek",
+        name: "Burek sa sirom",
+        desc: "Hrskave domaće kore sa punomasnim bijelim sirom",
+        img: BUILTIN_IMAGES.burek_cheese,
+        allowExtras: false,
+        upsellItemId: "itm_jogurt_casa",
+        inStock: true,
+        variants: [
+          { name: "Četvrtina (250g)", price: 2.00 },
+          { name: "Velika porcija (350g)", price: 2.80 }
+        ]
+      },
+      {
+        id: "itm_jogurt_casa",
+        catId: "drinks",
+        name: "Jogurt (Čaša)",
+        desc: "Hladan gusti jogurt 180g — idealan uz burek",
+        img: BUILTIN_IMAGES.yogurt_cup,
+        allowExtras: false,
+        upsellItemId: "",
+        inStock: true,
+        variants: [
+          { name: "Čaša 180g", price: 0.90 }
+        ]
+      },
+      {
+        id: "itm_jogurt_flasa",
+        catId: "drinks",
+        name: "Jogurt (Flašica 0.5L)",
+        desc: "Jogurt u flašici 0.5L",
+        img: BUILTIN_IMAGES.yogurt_bottle,
+        allowExtras: false,
+        upsellItemId: "",
+        inStock: true,
+        variants: [
+          { name: "0.5L", price: 1.50 }
+        ]
+      },
+      {
+        id: "itm_cola",
+        catId: "drinks",
+        name: "Coca-Cola",
+        desc: "Rashlađeno gazirano piće",
+        img: BUILTIN_IMAGES.cola,
+        allowExtras: false,
+        upsellItemId: "",
+        inStock: true,
+        variants: [
+          { name: "Limenka 0.33L", price: 1.60 },
+          { name: "Flašica 0.5L", price: 2.00 }
+        ]
+      },
+      {
+        id: "itm_voda",
+        catId: "drinks",
+        name: "Voda 0.5L",
+        desc: "Negazirana ili gazirana mineralna voda",
+        img: BUILTIN_IMAGES.water,
+        allowExtras: false,
+        upsellItemId: "",
+        inStock: true,
+        variants: [
+          { name: "Negazirana 0.5L", price: 1.00 },
+          { name: "Gazirana 0.5L", price: 1.10 }
+        ]
+      }
+    ],
+    orders: []
+  };
+}
+
+let db = loadDb();
+let activeCatId = db.categories[0]?.id || "gyros";
+let cart = [];
+let modalState = null;
+let pinBuffer = "";
+let currentAdminTab = "reports";
+let reportFilter = "shift"; // shift | day | month | year
+let webUsbDevice = null;
+let inactivityTimer = null;
+let doneModalTimer = null;
+
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultDb();
+    const parsed = JSON.parse(raw);
+    const def = getDefaultDb();
+    parsed.settings = Object.assign({}, def.settings, parsed.settings || {});
+    if (!parsed.currentShift) parsed.currentShift = def.currentShift;
+    if (!Array.isArray(parsed.closedShifts)) parsed.closedShifts = [];
+    if (!Array.isArray(parsed.orders)) parsed.orders = [];
+    return parsed;
+  } catch (e) {
+    return getDefaultDb();
+  }
+}
+
+function saveDb() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (e) {
+    alert("Upozorenje: Memorija pretraživača je puna. Koristite manje slike.");
+  }
+}
+
+function fmtMoney(val) {
+  return Number(val || 0).toFixed(2) + " " + db.settings.currency;
+}
+
+/* =========================================================================
+   INACTIVITY AUTO-RESET FOR SELF-SERVICE KIOSK
+   ========================================================================= */
+function touchActivity() {
+  if (inactivityTimer) clearTimeout(inactivityTimer);
+  const sec = Number(db.settings.inactivitySec) || 60;
+  inactivityTimer = setTimeout(() => {
+    const adminOpen = document.getElementById("adminScreen").classList.contains("open");
+    if (!adminOpen && cart.length > 0) {
+      cart = [];
+      closeModal("itemModal");
+      closeModal("cartModal");
+      renderAll();
+    }
+  }, sec * 1000);
+}
+
+["click", "touchstart", "keydown"].forEach(ev => {
+  window.addEventListener(ev, touchActivity, { passive: true });
+});
+
+/* =========================================================================
+   CUSTOMER KIOSK UI RENDERING
+   ========================================================================= */
+function renderAll() {
+  document.getElementById("hdrTitle").textContent = db.settings.storeName;
+  document.getElementById("hdrSub").textContent = db.settings.storeSub;
+  document.getElementById("hdrLogo").textContent = (db.settings.storeName || "K")[0].toUpperCase();
+  renderCategories();
+  renderMenuGrid();
+  renderCartBar();
+}
+
+function renderCategories() {
+  const bar = document.getElementById("categoryBar");
+  if (!db.categories.find(c => c.id === activeCatId) && db.categories.length > 0) {
+    activeCatId = db.categories[0].id;
+  }
+  bar.innerHTML = db.categories.map(c => `
+    <button class="cat-btn ${c.id === activeCatId ? 'active' : ''}" onclick="selectCategory('${c.id}')">
+      <span>${c.icon || '🍽️'}</span>
+      <span>${escHtml(c.name)}</span>
+    </button>
+  `).join("");
+}
+
+function selectCategory(catId) {
+  activeCatId = catId;
+  renderCategories();
+  renderMenuGrid();
+}
+
+function renderMenuGrid() {
+  const grid = document.getElementById("menuGrid");
+  const list = db.items.filter(it => it.catId === activeCatId);
+  if (list.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted);font-size:18px;">Nema artikala u ovoj kategoriji.</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(it => {
+    const prices = it.variants.map(v => Number(v.price));
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    const priceLabel = prices.length > 1 && minP !== maxP
+      ? `<small>od</small> ${fmtMoney(minP)}`
+      : fmtMoney(minP);
+    const sizeLabels = it.variants.length > 1
+      ? `<div class="badge-sizes">${it.variants.map(v => escHtml(v.name)).join(" • ")}</div>`
+      : "";
+    return `
+      <div class="item-card ${it.inStock ? '' : 'out-of-stock'}" onclick="openItemModal('${it.id}')">
+        <div class="item-img-box">
+          <img src="${it.img || BUILTIN_IMAGES.gyros_plate}" alt="${escHtml(it.name)}">
+          ${!it.inStock ? `<div class="badge-stock">NESTALO</div>` : ""}
+          ${sizeLabels}
+        </div>
+        <div class="item-body">
+          <h3 class="item-title">${escHtml(it.name)}</h3>
+          <p class="item-desc">${escHtml(it.desc || "")}</p>
+          <div class="item-footer">
+            <div class="item-price">${priceLabel}</div>
+            <button class="btn-choose">+ IZABERI</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openItemModal(itemId) {
+  const item = db.items.find(i => i.id === itemId);
+  if (!item || !item.inStock) return;
+  modalState = {
+    item,
+    variantIdx: 0,
+    selectedExtras: [],
+    upsellChecked: false,
+    qty: 1
+  };
+  document.getElementById("mdlItemTitle").textContent = item.name;
+  renderItemModalBody();
+  document.getElementById("itemModal").classList.add("open");
+}
+
+function renderItemModalBody() {
+  const { item, variantIdx, selectedExtras, upsellChecked, qty } = modalState;
+  const body = document.getElementById("mdlItemBody");
+  let html = "";
+
+  // 1. Variants / Sizes
+  html += `<div class="sec-label">1. Izaberite veličinu / vrstu</div>`;
+  html += `<div class="variants-grid">`;
+  item.variants.forEach((v, idx) => {
+    html += `
+      <div class="variant-option ${idx === variantIdx ? 'selected' : ''}" onclick="selectModalVariant(${idx})">
+        <div class="v-name">${escHtml(v.name)}</div>
+        <div class="v-price">${fmtMoney(v.price)}</div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // 2. Extras (Extra prilozi)
+  if (item.allowExtras && db.extras.length > 0) {
+    html += `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="sec-label" style="margin:0;">2. Extra prilozi (označite željene)</div>
+        <button class="btn-sm" onclick="clearModalExtras()">Očisti priloge</button>
+      </div>
+      <div class="extras-grid">
+    `;
+    db.extras.forEach(ex => {
+      const checked = selectedExtras.includes(ex.id);
+      const pTxt = Number(ex.price) > 0 ? `+${fmtMoney(ex.price)}` : "Besplatno";
+      html += `
+        <div class="extra-chip ${checked ? 'checked' : ''}" onclick="toggleModalExtra('${ex.id}')">
+          <span>${checked ? '✓ ' : ''}${escHtml(ex.name)}</span>
+          <span class="extra-price-tag">${pTxt}</span>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  }
+
+  // 3. Quick Upsell (e.g. Yogurt with Burek, Drink with Gyros)
+  if (item.upsellItemId) {
+    const upItem = db.items.find(x => x.id === item.upsellItemId && x.inStock);
+    if (upItem && upItem.variants.length > 0) {
+      const upVar = upItem.variants[0];
+      html += `
+        <div class="upsell-box" onclick="toggleModalUpsell()" style="cursor:pointer;">
+          <div>
+            <div style="font-size:13px;color:#60a5fa;font-weight:800;text-transform:uppercase;">Preporuka uz jelo</div>
+            <div style="font-size:17px;font-weight:800;margin-top:2px;">
+              ${upsellChecked ? '✓ ' : '+ '}Dodaj ${escHtml(upItem.name)} (${escHtml(upVar.name)}) — ${fmtMoney(upVar.price)}
+            </div>
+          </div>
+          <div class="btn-sm ${upsellChecked ? 'success' : ''}">${upsellChecked ? 'Dodato' : 'Dodaj'}</div>
+        </div>
+      `;
+    }
+  }
+
+  body.innerHTML = html;
+  document.getElementById("mdlQty").textContent = qty;
+
+  // Update add button total
+  const unitPrice = calcModalUnitPrice();
+  let total = unitPrice * qty;
+  if (upsellChecked && item.upsellItemId) {
+    const upItem = db.items.find(x => x.id === item.upsellItemId && x.inStock);
+    if (upItem && upItem.variants[0]) total += Number(upItem.variants[0].price);
+  }
+  document.getElementById("mdlAddBtn").textContent = `DODAJ U PORUDŽBINU — ${fmtMoney(total)}`;
+}
+
+function calcModalUnitPrice() {
+  const v = modalState.item.variants[modalState.variantIdx];
+  let sum = Number(v.price) || 0;
+  modalState.selectedExtras.forEach(eid => {
+    const ex = db.extras.find(e => e.id === eid);
+    if (ex) sum += Number(ex.price) || 0;
+  });
+  return sum;
+}
+
+function selectModalVariant(idx) { modalState.variantIdx = idx; renderItemModalBody(); }
+function toggleModalExtra(eid) {
+  const i = modalState.selectedExtras.indexOf(eid);
+  if (i >= 0) modalState.selectedExtras.splice(i, 1);
+  else modalState.selectedExtras.push(eid);
+  renderItemModalBody();
+}
+function clearModalExtras() { modalState.selectedExtras = []; renderItemModalBody(); }
+function toggleModalUpsell() { modalState.upsellChecked = !modalState.upsellChecked; renderItemModalBody(); }
+function changeModalQty(delta) {
+  modalState.qty = Math.max(1, Math.min(30, modalState.qty + delta));
+  renderItemModalBody();
+}
+
+function confirmAddToCart() {
+  const { item, variantIdx, selectedExtras, upsellChecked, qty } = modalState;
+  const variant = item.variants[variantIdx];
+  const extrasObjs = selectedExtras
+    .map(eid => db.extras.find(e => e.id === eid))
+    .filter(Boolean)
+    .map(e => ({ id: e.id, name: e.name, price: Number(e.price) || 0 }));
+
+  const unitPrice = calcModalUnitPrice();
+  cart.push({
+    cartLineId: "CL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    itemId: item.id,
+    catId: item.catId,
+    name: item.name,
+    variantName: variant.name,
+    basePrice: Number(variant.price),
+    extras: extrasObjs,
+    unitPrice,
+    qty
+  });
+
+  if (upsellChecked && item.upsellItemId) {
+    const upItem = db.items.find(x => x.id === item.upsellItemId && x.inStock);
+    if (upItem && upItem.variants[0]) {
+      const uv = upItem.variants[0];
+      cart.push({
+        cartLineId: "CL_" + Date.now() + "_UP",
+        itemId: upItem.id,
+        catId: upItem.catId,
+        name: upItem.name,
+        variantName: uv.name,
+        basePrice: Number(uv.price),
+        extras: [],
+        unitPrice: Number(uv.price),
+        qty: 1
+      });
+    }
+  }
+
+  closeModal("itemModal");
+  renderCartBar();
+}
+
+function renderCartBar() {
+  const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+  const totalSum = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+  document.getElementById("cartCount").textContent = totalQty;
+  document.getElementById("cartTotal").textContent = fmtMoney(totalSum);
+  document.getElementById("btnCheckout").disabled = totalQty === 0;
+  document.getElementById("btnResetOrder").style.display = totalQty > 0 ? "block" : "none";
+}
+
+function openCartModal() {
+  if (cart.length === 0) return;
+  renderCartModalBody();
+  document.getElementById("cartModal").classList.add("open");
+}
+
+function renderCartModalBody() {
+  const body = document.getElementById("cartModalBody");
+  if (cart.length === 0) {
+    body.innerHTML = `<p style="text-align:center;color:var(--muted);">Korpa je prazna.</p>`;
+    closeModal("cartModal");
+    renderCartBar();
+    return;
+  }
+  const totalSum = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+  body.innerHTML = cart.map((line, idx) => {
+    const exTxt = line.extras.length > 0
+      ? "Prilozi: " + line.extras.map(e => e.name).join(", ")
+      : "Bez dodatnih priloga";
+    return `
+      <div class="cart-row">
+        <div style="flex:1;">
+          <div class="cart-row-title">${escHtml(line.name)} — ${escHtml(line.variantName)}</div>
+          <div class="cart-row-sub">${escHtml(exTxt)}</div>
+          <div style="font-weight:900;color:var(--accent);margin-top:6px;">${fmtMoney(line.unitPrice * line.qty)}</div>
+        </div>
+        <div class="qty-stepper">
+          <button class="qty-btn" style="width:40px;height:40px;font-size:20px;" onclick="changeCartLineQty(${idx}, -1)">−</button>
+          <div class="qty-val" style="font-size:18px;">${line.qty}</div>
+          <button class="qty-btn" style="width:40px;height:40px;font-size:20px;" onclick="changeCartLineQty(${idx}, 1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join("") + `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 4px 0;font-size:22px;font-weight:900;">
+      <span>UKUPNO ZA PULT:</span>
+      <span>${fmtMoney(totalSum)}</span>
+    </div>
+  `;
+}
+
+function changeCartLineQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  renderCartBar();
+  renderCartModalBody();
+}
+
+function resetCurrentOrder() {
+  cart = [];
+  renderCartBar();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+/* =========================================================================
+   BINARY ESC/POS RECEIPT GENERATOR & MASUNG HARDWARE BRIDGE
+   ========================================================================= */
+function toAsciiClean(str) {
+  const map = {
+    'č':'c','ć':'c','ž':'z','š':'s','đ':'dj',
+    'Č':'C','Ć':'C','Ž':'Z','Š':'S','Đ':'DJ',
+    '€':'EUR'
+  };
+  return String(str || "").replace(/[čćžšđČĆŽŠĐ€]/g, ch => map[ch] || ch)
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+function buildEscPosBytes(order) {
+  const width = Number(db.settings.paperWidth) === 58 ? 32 : 48;
+  const sep = "-".repeat(width);
+  const eqSep = "=".repeat(width);
+  const bytes = [];
+
+  const pushBytes = (...arr) => arr.forEach(b => bytes.push(b & 0xFF));
+  const pushStr = (s) => {
+    const clean = toAsciiClean(s);
+    for (let i = 0; i < clean.length; i++) bytes.push(clean.charCodeAt(i) & 0xFF);
+  };
+  const pushLine = (s = "") => { pushStr(s); bytes.push(0x0A); };
+  const padLR = (left, right) => {
+    const l = toAsciiClean(left);
+    const r = toAsciiClean(right);
+    const spaces = Math.max(1, width - l.length - r.length);
+    return l + " ".repeat(spaces) + r;
+  };
+
+  // ESC @ Initialize
+  pushBytes(0x1B, 0x40);
+
+  // Center align
+  pushBytes(0x1B, 0x61, 0x01);
+  pushBytes(0x1B, 0x45, 0x01); // Bold ON
+  pushBytes(0x1D, 0x21, 0x11); // 2x size
+  pushLine(db.settings.storeName || "KIOSK PORUDZBINA");
+  pushBytes(0x1D, 0x21, 0x00); // Normal size
+  pushBytes(0x1B, 0x45, 0x00); // Bold OFF
+  pushLine("LISTIC ZA PORUDZBINU (NEFISKALNI)");
+  pushLine(sep);
+
+  // Huge Order Number (#001)
+  pushLine("BROJ PORUDZBINE:");
+  pushBytes(0x1B, 0x45, 0x01);
+  pushBytes(0x1D, 0x21, 0x22); // 3x height & width
+  pushLine("#" + order.orderNoFormatted);
+  pushBytes(0x1D, 0x21, 0x00);
+  pushBytes(0x1B, 0x45, 0x00);
+  pushLine(eqSep);
+
+  // Left align metadata
+  pushBytes(0x1B, 0x61, 0x00);
+  const dt = new Date(order.createdAt);
+  pushLine(padLR("Datum: " + dt.toLocaleDateString("sr-Latn-ME"), "Vrijeme: " + dt.toLocaleTimeString("sr-Latn-ME", {hour:'2-digit', minute:'2-digit'})));
+  pushLine("Smjena: " + order.shiftId);
+  pushLine(sep);
+
+  // Items
+  order.lines.forEach(line => {
+    pushBytes(0x1B, 0x45, 0x01);
+    const leftTitle = `${line.qty}x ${line.name} (${line.variantName})`;
+    const rightTot = (line.unitPrice * line.qty).toFixed(2) + " " + toAsciiClean(db.settings.currency);
+    if (toAsciiClean(leftTitle).length + rightTot.length + 1 > width) {
+      pushLine(leftTitle);
+      pushLine(padLR("", rightTot));
+    } else {
+      pushLine(padLR(leftTitle, rightTot));
+    }
+    pushBytes(0x1B, 0x45, 0x00);
+
+    if (line.extras && line.extras.length > 0) {
+      line.extras.forEach(ex => {
+        const exP = ex.price > 0 ? ` (+${ex.price.toFixed(2)})` : "";
+        pushLine("  + " + ex.name + exP);
+      });
+    }
+  });
+
+  pushLine(eqSep);
+  pushBytes(0x1B, 0x45, 0x01);
+  pushBytes(0x1D, 0x21, 0x01); // Double height
+  pushLine(padLR("ZA NAPLATU NA PULTU:", order.total.toFixed(2) + " " + toAsciiClean(db.settings.currency)));
+  pushBytes(0x1D, 0x21, 0x00);
+  pushBytes(0x1B, 0x45, 0x00);
+  pushLine(eqSep);
+
+  // Barcode CODE128
+  if (db.settings.printBarcode) {
+    pushBytes(0x1B, 0x61, 0x01); // Center
+    const codeStr = "ORD" + order.orderNoFormatted;
+    pushBytes(0x1D, 0x68, 56); // height
+    pushBytes(0x1D, 0x77, 2);  // width
+    pushBytes(0x1D, 0x48, 2);  // HRI below
+    pushBytes(0x1D, 0x6B, 73, codeStr.length + 2, 0x7B, 0x42);
+    pushStr(codeStr);
+    bytes.push(0x0A);
+  }
+
+  pushBytes(0x1B, 0x61, 0x01);
+  pushLine(db.settings.receiptFooter || "Predajte listic na pultu!");
+  pushBytes(0x1B, 0x64, 0x04); // Feed 4 lines
+
+  // Official Masung PrintCmd.PrintCutpaper & W80 CutterActivity commands
+  if (db.settings.autoCut) {
+    const cm = db.settings.cutMode || "MASUNG_HALF";
+    if (cm === "MASUNG_FULL") {
+      pushBytes(0x1B, 0x69, 0x00); // Masung PrintCmd.PrintCutpaper(0) Full Cut
+    } else if (cm === "GSV_FEED_CUT") {
+      pushBytes(0x1D, 0x56, 0x42, 0x00); // GS V 66 0 Feed & Cut
+    } else {
+      pushBytes(0x1B, 0x6D, 0x01); // Masung PrintCmd.PrintCutpaper(1) Half Cut (leaves tiny tab so slip doesn't fall on floor!)
+    }
+  }
+
+  return new Uint8Array(bytes);
+}
+
+function buildShiftReportEscPosBytes(summary, titleLabel) {
+  const width = Number(db.settings.paperWidth) === 58 ? 32 : 48;
+  const sep = "-".repeat(width);
+  const bytes = [];
+  const pushBytes = (...arr) => arr.forEach(b => bytes.push(b & 0xFF));
+  const pushStr = (s) => {
+    const clean = toAsciiClean(s);
+    for (let i = 0; i < clean.length; i++) bytes.push(clean.charCodeAt(i) & 0xFF);
+  };
+  const pushLine = (s = "") => { pushStr(s); bytes.push(0x0A); };
+  const padLR = (l, r) => {
+    const lc = toAsciiClean(l), rc = toAsciiClean(r);
+    return lc + " ".repeat(Math.max(1, width - lc.length - rc.length)) + rc;
+  };
+
+  pushBytes(0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01);
+  pushLine(db.settings.storeName);
+  pushLine("IZVJESTAJ PROMETA: " + titleLabel);
+  pushBytes(0x1B, 0x45, 0x00, 0x1B, 0x61, 0x00);
+  pushLine(sep);
+  pushLine("Vrijeme stampe: " + new Date().toLocaleString("sr-Latn-ME"));
+  pushLine(padLR("Broj listica:", String(summary.orderCount)));
+  pushLine(padLR("Prodatih artikala:", String(summary.totalItems)));
+  pushLine(padLR("UKUPAN PROMET:", summary.totalRevenue.toFixed(2) + " " + toAsciiClean(db.settings.currency)));
+  pushLine(sep);
+  summary.byItem.forEach(row => {
+    pushLine(padLR(`${row.qty}x ${row.label}`.slice(0, width - 12), row.revenue.toFixed(2)));
+  });
+  pushLine(sep);
+  pushBytes(0x1B, 0x64, 0x04);
+  if (db.settings.autoCut) { if (db.settings.cutMode === 'MASUNG_FULL') pushBytes(0x1B, 0x69, 0x00); else if (db.settings.cutMode === 'GSV_FEED_CUT') pushBytes(0x1D, 0x56, 0x42, 0x00); else pushBytes(0x1B, 0x6D, 0x01); }
+  return new Uint8Array(bytes);
+}
+
+function uint8ToBase64(u8) {
+  let bin = "";
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+  return btoa(bin);
+}
+
+async function sendEscPosToPrinter(escPosBytes, htmlFallbackMarkup) {
+  const copies = Math.max(1, Math.min(3, Number(db.settings.copies) || 1));
+  const mode = db.settings.printerMode || "AUTO";
+  const b64 = uint8ToBase64(escPosBytes);
+
+  // 1. NATIVE ANDROID APK BRIDGE (Masung SDK / Android USB Host / Serial /dev/ttyS*)
+  if (window.AndroidPrinter && typeof window.AndroidPrinter.printEscPosBase64 === "function") {
+    if (mode === "AUTO" || (mode.startsWith("ANDROID") || mode === "MASUNG_V3_SDK" || mode === "W80_SDK")) {
+      let lastRes = null;
+      for (let c = 0; c < copies; c++) {
+        const rawJson = window.AndroidPrinter.printEscPosBase64(
+          b64,
+          mode,
+          db.settings.serialPort || "/dev/ttyS1",
+          Number(db.settings.baudRate) || 115200
+        );
+        try { lastRes = JSON.parse(rawJson); } catch (e) { lastRes = { ok: false, message: rawJson }; }
+        if (!lastRes.ok) break;
+      }
+      if (lastRes && lastRes.ok) {
+        return { ok: true, method: lastRes.method || "Masung Android Bridge", message: lastRes.message || "Listić odštampan" };
+      }
+      if ((mode.startsWith("ANDROID") || mode === "MASUNG_V3_SDK" || mode === "W80_SDK")) {
+        return { ok: false, method: "Android Bridge", message: (lastRes && lastRes.message) || "Greška na štampaču" };
+      }
+    }
+  }
+
+  // 2. WEBUSB DIRECT (Chrome HTTPS/localhost)
+  if ((mode === "AUTO" || mode === "WEBUSB") && navigator.usb) {
+    try {
+      if (!webUsbDevice) {
+        const paired = await navigator.usb.getDevices();
+        if (paired.length > 0) webUsbDevice = paired[0];
+      }
+      if (webUsbDevice) {
+        if (!webUsbDevice.opened) await webUsbDevice.open();
+        if (webUsbDevice.configuration === null) await webUsbDevice.selectConfiguration(1);
+        let outEndpoint = null;
+        let ifaceNum = 0;
+        for (const iface of webUsbDevice.configuration.interfaces) {
+          for (const alt of iface.alternates) {
+            for (const ep of alt.endpoints) {
+              if (ep.direction === "out" && ep.type === "bulk") {
+                ifaceNum = iface.interfaceNumber;
+                outEndpoint = ep.endpointNumber;
+                break;
+              }
+            }
+          }
+        }
+        if (outEndpoint !== null) {
+          await webUsbDevice.claimInterface(ifaceNum);
+          for (let c = 0; c < copies; c++) {
+            await webUsbDevice.transferOut(outEndpoint, escPosBytes);
+          }
+          return { ok: true, method: "WebUSB ESC/POS", message: "Odštampano direktno preko USB-a" };
+        }
+      }
+    } catch (err) {
+      if (mode === "WEBUSB") return { ok: false, method: "WebUSB", message: err.message };
+    }
+  }
+
+  // 3. RAWBT ANDROID URL SCHEME
+  if (mode === "RAWBT") {
+    window.location.href = "rawbt:base64," + b64;
+    return { ok: true, method: "RawBT Servis", message: "Poslato na RawBT štampač" };
+  }
+
+  // 4. BROWSER / WINDOWS SILENT PRINT FALLBACK
+  if (htmlFallbackMarkup) {
+    const area = document.getElementById("thermal-print-area");
+    area.innerHTML = htmlFallbackMarkup;
+    if (mode === "BROWSER" || !window.AndroidPrinter) {
+      setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      return {
+        ok: !window.AndroidPrinter,
+        method: "Sistemska štampa",
+        message: window.AndroidPrinter
+          ? "Štampač nije pronađen na USB/Serijskom portu — provjerite Admin -> Štampač"
+          : "Pokrenuta štampa listića"
+      };
+    }
+  }
+
+  return { ok: false, method: "Nije povezan", message: "Provjerite konekciju Masung štampača u Admin panelu" };
+}
+
+function renderReceiptHtml(order) {
+  const dt = new Date(order.createdAt);
+  const linesHtml = order.lines.map(l => `
+    <div style="margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;font-weight:bold;">
+        <span>${l.qty}x ${escHtml(l.name)} (${escHtml(l.variantName)})</span>
+        <span>${fmtMoney(l.unitPrice * l.qty)}</span>
+      </div>
+      ${l.extras.map(ex => `<div style="font-size:12px;padding-left:10px;">+ ${escHtml(ex.name)}${ex.price > 0 ? ' (+' + fmtMoney(ex.price) + ')' : ''}</div>`).join("")}
+    </div>
+  `).join("");
+
+  return `
+    <div class="receipt-paper">
+      <div style="text-align:center;font-weight:bold;font-size:17px;">${escHtml(db.settings.storeName)}</div>
+      <div style="text-align:center;font-size:11px;margin-bottom:6px;">LISTIĆ PORUDŽBINE ZA PULT</div>
+      <div class="receipt-order-num">#${order.orderNoFormatted}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:8px;">
+        <span>${dt.toLocaleDateString("sr-Latn-ME")}</span>
+        <span>${dt.toLocaleTimeString("sr-Latn-ME", {hour:'2-digit', minute:'2-digit'})}</span>
+      </div>
+      ${linesHtml}
+      <div style="border-top:2px solid #000;border-bottom:2px solid #000;padding:6px 0;margin:8px 0;display:flex;justify-content:space-between;font-weight:bold;font-size:15px;">
+        <span>ZA NAPLATU:</span>
+        <span>${fmtMoney(order.total)}</span>
+      </div>
+      <div style="text-align:center;font-size:11px;margin-top:8px;">${escHtml(db.settings.receiptFooter)}</div>
+    </div>
+  `;
+}
+
+async function finishOrderAndPrint() {
+  if (cart.length === 0) return;
+
+  const num = db.orderCounter || 1;
+  const formatted = String(num).padStart(3, "0");
+  const total = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+
+  const order = {
+    id: "ORD_" + Date.now(),
+    orderNo: num,
+    orderNoFormatted: formatted,
+    shiftId: db.currentShift.id,
+    createdAt: new Date().toISOString(),
+    voided: false,
+    total,
+    lines: JSON.parse(JSON.stringify(cart))
+  };
+
+  db.orders.unshift(order);
+  db.orderCounter = num >= 999 ? 1 : num + 1;
+  saveDb();
+
+  cart = [];
+  renderCartBar();
+
+  const receiptHtml = renderReceiptHtml(order);
+  document.getElementById("receiptPreviewContainer").innerHTML = receiptHtml;
+
+  const banner = document.getElementById("printStatusBanner");
+  banner.style.background = "rgba(59,130,246,0.2)";
+  banner.style.color = "#93c5fd";
+  banner.textContent = "Štampanje listića #" + formatted + "...";
+  document.getElementById("doneModal").classList.add("open");
+
+  const escPos = buildEscPosBytes(order);
+  const res = await sendEscPosToPrinter(escPos, receiptHtml);
+
+  if (res.ok) {
+    banner.style.background = "rgba(22,163,74,0.2)";
+    banner.style.color = "#4ade80";
+    banner.textContent = "✓ Listić #" + formatted + " je odštampan (" + res.method + ")";
+  } else {
+    banner.style.background = "rgba(245,158,11,0.2)";
+    banner.style.color = "#fbbf24";
+    banner.textContent = "⚠ " + res.message;
+  }
+
+  if (doneModalTimer) clearTimeout(doneModalTimer);
+  doneModalTimer = setTimeout(() => closeDoneModal(), 9000);
+}
+
+function closeDoneModal() {
+  if (doneModalTimer) clearTimeout(doneModalTimer);
+  closeModal("doneModal");
+}
+
+/* =========================================================================
+   PIN & ADMIN PANEL
+   ========================================================================= */
+function openPinModal() {
+  pinBuffer = "";
+  document.getElementById("pinDisplay").textContent = "";
+  document.getElementById("pinModal").classList.add("open");
+}
+
+function pressPin(k) {
+  if (k === "C") {
+    pinBuffer = "";
+  } else if (k === "OK") {
+    if (pinBuffer === String(db.settings.adminPin)) {
+      closeModal("pinModal");
+      openAdmin();
+      return;
+    } else {
+      pinBuffer = "";
+      document.getElementById("pinDisplay").textContent = "GREŠKA";
+      setTimeout(() => { document.getElementById("pinDisplay").textContent = ""; }, 700);
+      return;
+    }
+  } else if (pinBuffer.length < 8) {
+    pinBuffer += k;
+  }
+  document.getElementById("pinDisplay").textContent = "•".repeat(pinBuffer.length);
+}
+
+function openAdmin() {
+  document.getElementById("adminScreen").classList.add("open");
+  updateAdminBridgeBadge();
+  renderAdminTab();
+}
+
+function closeAdmin() {
+  document.getElementById("adminScreen").classList.remove("open");
+  renderAll();
+}
+
+function updateAdminBridgeBadge() {
+  const badge = document.getElementById("adminBridgeBadge");
+  if (window.AndroidPrinter) {
+    badge.className = "status-pill status-ok";
+    badge.textContent = "Android Masung APK aktivan";
+  } else if (webUsbDevice) {
+    badge.className = "status-pill status-ok";
+    badge.textContent = "WebUSB Štampač povezan";
+  } else {
+    badge.className = "status-pill status-warn";
+    badge.textContent = "Web režim (APK nije detektovan)";
+  }
+}
+
+function switchAdminTab(tab, btn) {
+  currentAdminTab = tab;
+  document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderAdminTab();
+}
+
+function renderAdminTab() {
+  const box = document.getElementById("adminContent");
+  if (currentAdminTab === "reports") renderReportsTab(box);
+  else if (currentAdminTab === "menu") renderMenuEditorTab(box);
+  else if (currentAdminTab === "orders") renderOrdersHistoryTab(box);
+  else if (currentAdminTab === "printer") renderPrinterSettingsTab(box);
+}
+
+/* -------------------------------------------------------------------------
+   TAB 1: ANALYTICS & REPORTS (U SMJENI, DNEVNO, MJESEČNO, GODIŠNJE)
+   ------------------------------------------------------------------------- */
+function computeReportSummary(filterType) {
+  const now = new Date();
+  const validOrders = db.orders.filter(o => {
+    if (o.voided) return false;
+    const d = new Date(o.createdAt);
+    if (filterType === "shift") return o.shiftId === db.currentShift.id;
+    if (filterType === "day") {
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    }
+    if (filterType === "month") {
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }
+    if (filterType === "year") {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+
+  let totalRevenue = 0;
+  let totalItems = 0;
+  const itemMap = {};
+  const extraMap = {};
+
+  validOrders.forEach(o => {
+    totalRevenue += Number(o.total) || 0;
+    o.lines.forEach(l => {
+      totalItems += l.qty;
+      const key = `${l.name} — ${l.variantName}`;
+      if (!itemMap[key]) itemMap[key] = { label: key, qty: 0, revenue: 0 };
+      itemMap[key].qty += l.qty;
+      itemMap[key].revenue += l.unitPrice * l.qty;
+
+      (l.extras || []).forEach(ex => {
+        if (!extraMap[ex.name]) extraMap[ex.name] = { name: ex.name, qty: 0, revenue: 0 };
+        extraMap[ex.name].qty += l.qty;
+        extraMap[ex.name].revenue += (Number(ex.price) || 0) * l.qty;
+      });
+    });
+  });
+
+  const byItem = Object.values(itemMap).sort((a, b) => b.qty - a.qty);
+  const byExtra = Object.values(extraMap).sort((a, b) => b.qty - a.qty);
+
+  return {
+    orderCount: validOrders.length,
+    totalItems,
+    totalRevenue,
+    avgOrder: validOrders.length ? totalRevenue / validOrders.length : 0,
+    byItem,
+    byExtra
+  };
+}
+
+function renderReportsTab(box) {
+  const labels = {
+    shift: `Trenutna smjena (${db.currentShift.id})`,
+    day: "Danas (Dnevni promet)",
+    month: "Ovaj mjesec (Mjesečni promet)",
+    year: "Ova godina (Godišnji promet)"
+  };
+  const sum = computeReportSummary(reportFilter);
+  const shiftStart = new Date(db.currentShift.startedAt).toLocaleString("sr-Latn-ME");
+
+  box.innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;justify-content:space-between;align-items:center;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm ${reportFilter==='shift'?'primary':''}" onclick="setReportFilter('shift')">U smjeni</button>
+        <button class="btn-sm ${reportFilter==='day'?'primary':''}" onclick="setReportFilter('day')">Dnevno</button>
+        <button class="btn-sm ${reportFilter==='month'?'primary':''}" onclick="setReportFilter('month')">Mjesečno</button>
+        <button class="btn-sm ${reportFilter==='year'?'primary':''}" onclick="setReportFilter('year')">Godišnje</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm" onclick="printCurrentReport()">🖨 Štampaj izvještaj</button>
+        <button class="btn-sm" onclick="exportReportCsv()">⬇ Preuzmi CSV (Excel)</button>
+        <button class="btn-sm success" onclick="closeAndStartNewShift()">✓ Zatvori smjenu i kreni novu</button>
+      </div>
+    </div>
+
+    <div style="color:var(--muted);font-size:13px;margin-bottom:14px;">
+      Aktivni prikaz: <strong style="color:#fff;">${labels[reportFilter]}</strong> • Smjena započeta: ${shiftStart}
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="k-lbl">Ukupan promet</div>
+        <div class="k-val" style="color:#4ade80;">${fmtMoney(sum.totalRevenue)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl">Izdatih listića</div>
+        <div class="k-val">${sum.orderCount}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl">Prodatih jela i pića</div>
+        <div class="k-val">${sum.totalItems} kom</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl">Prosječan listić</div>
+        <div class="k-val">${fmtMoney(sum.avgOrder)}</div>
+      </div>
+    </div>
+
+    <div class="admin-box">
+      <h3>Pregled po artiklima i veličinama (${labels[reportFilter]})</h3>
+      ${sum.byItem.length === 0 ? `<p style="color:var(--muted);">Nema evidentiranih porudžbina u izabranom periodu.</p>` : `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Artikal i veličina</th>
+              <th>Količina</th>
+              <th>Iznos</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sum.byItem.map(r => `
+              <tr>
+                <td><strong>${escHtml(r.label)}</strong></td>
+                <td>${r.qty} kom</td>
+                <td><strong>${fmtMoney(r.revenue)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `}
+    </div>
+
+    <div class="admin-box">
+      <h3>Pregled izabranih Extra priloga</h3>
+      ${sum.byExtra.length === 0 ? `<p style="color:var(--muted);">Nema izabranih ekstra priloga u ovom periodu.</p>` : `
+        <table class="data-table">
+          <thead><tr><th>Extra prilog</th><th>Broj puta</th><th>Doplata ukupno</th></tr></thead>
+          <tbody>
+            ${sum.byExtra.map(e => `
+              <tr><td>${escHtml(e.name)}</td><td>${e.qty}x</td><td>${fmtMoney(e.revenue)}</td></tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `}
+    </div>
+
+    ${db.closedShifts.length > 0 ? `
+      <div class="admin-box">
+        <h3>Arhiva zatvorenih smjena</h3>
+        <table class="data-table">
+          <thead><tr><th>Smjena</th><th>Od - Do</th><th>Listića</th><th>Komada</th><th>Promet</th></tr></thead>
+          <tbody>
+            ${db.closedShifts.slice(0, 20).map(s => `
+              <tr>
+                <td><strong>${escHtml(s.id)}</strong></td>
+                <td>${new Date(s.startedAt).toLocaleString("sr-Latn-ME")} — ${new Date(s.closedAt).toLocaleTimeString("sr-Latn-ME")}</td>
+                <td>${s.orderCount}</td>
+                <td>${s.totalItems}</td>
+                <td><strong>${fmtMoney(s.totalRevenue)}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    ` : ""}
+  `;
+}
+
+function setReportFilter(f) { reportFilter = f; renderAdminTab(); }
+
+async function printCurrentReport() {
+  const sum = computeReportSummary(reportFilter);
+  const escBytes = buildShiftReportEscPosBytes(sum, reportFilter.toUpperCase());
+  const res = await sendEscPosToPrinter(escBytes, null);
+  alert(res.ok ? "Izvještaj odštampan!" : "Štampa izvještaja: " + res.message);
+}
+
+async function closeAndStartNewShift() {
+  if (!confirm("Da li želite da zatvorite trenutnu smjenu, odštampate presjek i otvorite novu smjenu?")) return;
+  const sum = computeReportSummary("shift");
+  const escBytes = buildShiftReportEscPosBytes(sum, db.currentShift.id);
+  await sendEscPosToPrinter(escBytes, null);
+
+  db.closedShifts.unshift({
+    id: db.currentShift.id,
+    startedAt: db.currentShift.startedAt,
+    closedAt: new Date().toISOString(),
+    orderCount: sum.orderCount,
+    totalItems: sum.totalItems,
+    totalRevenue: sum.totalRevenue
+  });
+
+  const nextNum = db.closedShifts.length + 1;
+  db.currentShift = {
+    id: "SMJENA-" + nextNum,
+    startedAt: new Date().toISOString()
+  };
+  saveDb();
+  renderAdminTab();
+}
+
+function exportReportCsv() {
+  const sum = computeReportSummary(reportFilter);
+  let csv = "\uFEFFArtikal i velicina,Kolicina,Ukupan iznos\n";
+  sum.byItem.forEach(r => {
+    csv += `"${r.label.replace(/"/g, '""')}",${r.qty},${r.revenue.toFixed(2)}\n`;
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `izvjestaj_${reportFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+/* -------------------------------------------------------------------------
+   TAB 2: MENU EDITOR (ADD/REMOVE DISHES, DRINKS, PRICES, IMAGES, EXTRAS)
+   ------------------------------------------------------------------------- */
+function renderMenuEditorTab(box) {
+  box.innerHTML = `
+    <div class="admin-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Dodaj novo jelo ili piće / Izmijeni postojeće</h3>
+        <button class="btn-sm" onclick="resetItemForm()">+ Novi unos</button>
+      </div>
+      <input type="hidden" id="edtItemId" value="">
+      <div class="form-grid">
+        <div class="field">
+          <label>Naziv jela ili pića</label>
+          <input type="text" id="edtName" placeholder="npr. Gyros Tortilja">
+        </div>
+        <div class="field">
+          <label>Kategorija</label>
+          <select id="edtCat">
+            ${db.categories.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>Extra prilozi dozvoljeni?</label>
+          <select id="edtExtras">
+            <option value="no">Ne (bez priloga)</option>
+            <option value="yes">Da (prikaži Extra priloge)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>Kratak opis</label>
+        <input type="text" id="edtDesc" placeholder="Opis sastojaka ili porcije...">
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>Veličine i cijene (jedna po redu u formatu: Naziv = Cijena, npr. Tortilja L = 4.50)</label>
+        <textarea id="edtVariants" rows="3" placeholder="Tortilja (L) = 4.50&#10;Tortilja (XL) = 5.80"></textarea>
+      </div>
+      <div class="form-grid" style="align-items:end;">
+        <div class="field">
+          <label>Učitaj sliku sa uređaja / USB-a (automatska kompresija)</label>
+          <input type="file" id="edtImgFile" accept="image/*" onchange="handleImageFileSelect(event)">
+        </div>
+        <div class="field">
+          <label>Ili izaberi ugrađenu sliku</label>
+          <select id="edtBuiltinImg" onchange="applyBuiltinImg(this.value)">
+            <option value="">-- Zadrži trenutnu --</option>
+            <option value="gyros_tortilla">Gyros Tortilja</option>
+            <option value="gyros_somun">Gyros Lepinja / Somun</option>
+            <option value="gyros_plate">Gyros Tanjir</option>
+            <option value="pizza_cap">Pizza Capricciosa</option>
+            <option value="pizza_marg">Pizza Margherita</option>
+            <option value="burek_meat">Burek sa mesom</option>
+            <option value="burek_cheese">Burek sa sirom</option>
+            <option value="yogurt_cup">Jogurt Čaša</option>
+            <option value="cola">Coca-Cola / Sok</option>
+            <option value="water">Voda</option>
+          </select>
+        </div>
+        <div>
+          <img id="edtImgPreview" src="${BUILTIN_IMAGES.gyros_tortilla}" style="height:64px;border-radius:10px;border:1px solid var(--border);">
+        </div>
+      </div>
+      <button class="btn-sm primary" style="padding:12px 22px;font-size:15px;margin-top:8px;" onclick="saveMenuItem()">💾 Sačuvaj artikal</button>
+    </div>
+
+    <div class="admin-box">
+      <h3>Sva jela i pića u meniju (${db.items.length})</h3>
+      <table class="data-table">
+        <thead><tr><th>Slika</th><th>Naziv</th><th>Kategorija</th><th>Veličine i cijene</th><th>Stanje</th><th>Akcije</th></tr></thead>
+        <tbody>
+          ${db.items.map(it => {
+            const cat = db.categories.find(c => c.id === it.catId);
+            const vTxt = it.variants.map(v => `${v.name}: ${fmtMoney(v.price)}`).join(" | ");
+            return `
+              <tr>
+                <td><img src="${it.img}" style="width:52px;height:38px;object-fit:cover;border-radius:7px;"></td>
+                <td><strong>${escHtml(it.name)}</strong></td>
+                <td>${escHtml(cat ? cat.name : it.catId)}</td>
+                <td>${escHtml(vTxt)}</td>
+                <td>
+                  <button class="btn-sm ${it.inStock ? 'success' : 'danger'}" onclick="toggleItemStock('${it.id}')">
+                    ${it.inStock ? 'Na stanju' : 'Nestalo'}
+                  </button>
+                </td>
+                <td style="display:flex;gap:6px;">
+                  <button class="btn-sm" onclick="editMenuItem('${it.id}')">Izmijeni</button>
+                  <button class="btn-sm danger" onclick="deleteMenuItem('${it.id}')">Obriši</button>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-box">
+      <h3>Extra prilozi i doplate</h3>
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <input type="text" id="newExtraName" placeholder="Naziv priloga (npr. Tzatziki)" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:#12151c;color:#fff;flex:1;">
+        <input type="number" step="0.10" id="newExtraPrice" placeholder="Cijena (0 = besplatno)" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:#12151c;color:#fff;width:180px;">
+        <button class="btn-sm primary" onclick="addExtraOption()">+ Dodaj prilog</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${db.extras.map(ex => `
+          <div style="background:#12151c;border:1px solid var(--border);padding:8px 12px;border-radius:10px;display:flex;align-items:center;gap:8px;">
+            <span><strong>${escHtml(ex.name)}</strong> (${ex.price > 0 ? '+'+fmtMoney(ex.price) : '0.00'})</span>
+            <button class="btn-sm danger" style="padding:3px 8px;" onclick="removeExtraOption('${ex.id}')">✕</button>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+let pendingImageDataUrl = BUILTIN_IMAGES.gyros_tortilla;
+
+function handleImageFileSelect(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      const maxW = 520;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingImageDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const prev = document.getElementById("edtImgPreview");
+      if (prev) prev.src = pendingImageDataUrl;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyBuiltinImg(key) {
+  if (BUILTIN_IMAGES[key]) {
+    pendingImageDataUrl = BUILTIN_IMAGES[key];
+    document.getElementById("edtImgPreview").src = pendingImageDataUrl;
+  }
+}
+
+function editMenuItem(id) {
+  const it = db.items.find(x => x.id === id);
+  if (!it) return;
+  document.getElementById("edtItemId").value = it.id;
+  document.getElementById("edtName").value = it.name;
+  document.getElementById("edtCat").value = it.catId;
+  document.getElementById("edtExtras").value = it.allowExtras ? "yes" : "no";
+  document.getElementById("edtDesc").value = it.desc || "";
+  document.getElementById("edtVariants").value = it.variants.map(v => `${v.name} = ${v.price.toFixed(2)}`).join("\n");
+  pendingImageDataUrl = it.img;
+  document.getElementById("edtImgPreview").src = it.img;
+  document.querySelector(".admin-content").scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetItemForm() {
+  document.getElementById("edtItemId").value = "";
+  document.getElementById("edtName").value = "";
+  document.getElementById("edtDesc").value = "";
+  document.getElementById("edtVariants").value = "Standard = 3.50";
+  pendingImageDataUrl = BUILTIN_IMAGES.gyros_tortilla;
+  document.getElementById("edtImgPreview").src = pendingImageDataUrl;
+}
+
+function saveMenuItem() {
+  const id = document.getElementById("edtItemId").value;
+  const name = document.getElementById("edtName").value.trim();
+  const catId = document.getElementById("edtCat").value;
+  const allowExtras = document.getElementById("edtExtras").value === "yes";
+  const desc = document.getElementById("edtDesc").value.trim();
+  const rawVars = document.getElementById("edtVariants").value.trim();
+
+  if (!name) { alert("Unesite naziv jela ili pića."); return; }
+
+  const variants = [];
+  rawVars.split("\n").forEach(line => {
+    const clean = line.trim();
+    if (!clean) return;
+    if (clean.includes("=")) {
+      const parts = clean.split("=");
+      const vName = parts[0].trim() || "Standard";
+      const vPrice = parseFloat(parts[1].replace(",", ".").trim()) || 0;
+      variants.push({ name: vName, price: vPrice });
+    } else {
+      const num = parseFloat(clean.replace(",", "."));
+      if (!isNaN(num)) variants.push({ name: "Porcija", price: num });
+    }
+  });
+
+  if (variants.length === 0) {
+    alert("Unesite barem jednu veličinu i cijenu (npr. Porcija = 4.00).");
+    return;
+  }
+
+  if (id) {
+    const idx = db.items.findIndex(x => x.id === id);
+    if (idx >= 0) {
+      db.items[idx] = Object.assign({}, db.items[idx], {
+        name, catId, allowExtras, desc, variants, img: pendingImageDataUrl
+      });
+    }
+  } else {
+    db.items.push({
+      id: "itm_" + Date.now(),
+      catId,
+      name,
+      desc,
+      img: pendingImageDataUrl,
+      allowExtras,
+      upsellItemId: catId === "burek" ? "itm_jogurt_casa" : "",
+      inStock: true,
+      variants
+    });
+  }
+
+  saveDb();
+  renderAdminTab();
+}
+
+function toggleItemStock(id) {
+  const it = db.items.find(x => x.id === id);
+  if (it) { it.inStock = !it.inStock; saveDb(); renderAdminTab(); }
+}
+
+function deleteMenuItem(id) {
+  if (!confirm("Obrisati ovaj artikal iz menija?")) return;
+  db.items = db.items.filter(x => x.id !== id);
+  saveDb();
+  renderAdminTab();
+}
+
+function addExtraOption() {
+  const name = document.getElementById("newExtraName").value.trim();
+  const price = parseFloat(document.getElementById("newExtraPrice").value) || 0;
+  if (!name) return;
+  db.extras.push({ id: "ex_" + Date.now(), name, price });
+  saveDb();
+  renderAdminTab();
+}
+
+function removeExtraOption(id) {
+  db.extras = db.extras.filter(e => e.id !== id);
+  saveDb();
+  renderAdminTab();
+}
+
+/* -------------------------------------------------------------------------
+   TAB 3: ORDERS HISTORY (REPRINT & VOID)
+   ------------------------------------------------------------------------- */
+function renderOrdersHistoryTab(box) {
+  box.innerHTML = `
+    <div class="admin-box">
+      <h3>Posljednjih 100 izdatih listića</h3>
+      ${db.orders.length === 0 ? `<p style="color:var(--muted);">Još nema izdatih listića.</p>` : `
+        <table class="data-table">
+          <thead><tr><th>Broj</th><th>Vrijeme</th><th>Smjena</th><th>Stavke</th><th>Iznos</th><th>Status</th><th>Akcija</th></tr></thead>
+          <tbody>
+            ${db.orders.slice(0, 100).map(o => `
+              <tr>
+                <td><strong>#${o.orderNoFormatted}</strong></td>
+                <td>${new Date(o.createdAt).toLocaleString("sr-Latn-ME")}</td>
+                <td>${escHtml(o.shiftId)}</td>
+                <td>${o.lines.map(l => `${l.qty}x ${escHtml(l.name)} (${escHtml(l.variantName)})`).join(", ")}</td>
+                <td><strong>${fmtMoney(o.total)}</strong></td>
+                <td>
+                  <span class="status-pill ${o.voided ? 'status-void' : 'status-ok'}">
+                    ${o.voided ? 'STORNIRANO' : 'VAŽEĆI'}
+                  </span>
+                </td>
+                <td style="display:flex;gap:6px;">
+                  <button class="btn-sm" onclick="reprintOrder('${o.id}')">🖨 Ponovi</button>
+                  ${!o.voided ? `<button class="btn-sm danger" onclick="voidOrder('${o.id}')">Storniraj</button>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+async function reprintOrder(id) {
+  const ord = db.orders.find(o => o.id === id);
+  if (!ord) return;
+  const res = await sendEscPosToPrinter(buildEscPosBytes(ord), renderReceiptHtml(ord));
+  alert(res.ok ? `Listić #${ord.orderNoFormatted} ponovo odštampan!` : res.message);
+}
+
+function voidOrder(id) {
+  if (!confirm("Stornirati ovaj listić? Iznos će biti oduzet iz smjene i svih izvještaja.")) return;
+  const ord = db.orders.find(o => o.id === id);
+  if (ord) { ord.voided = true; saveDb(); renderAdminTab(); }
+}
+
+/* -------------------------------------------------------------------------
+   TAB 4: MASUNG PRINTER HARDWARE DIAGNOSTICS & SYSTEM SETTINGS
+   ------------------------------------------------------------------------- */
+function renderPrinterSettingsTab(box) {
+  let diagHtml = `<p style="color:var(--muted);">Android APK most nije aktivan (aplikacija je otvorena u običnom pretraživaču).</p>`;
+  if (window.AndroidPrinter && typeof window.AndroidPrinter.getPrinterDiagnostics === "function") {
+    try {
+      const diag = JSON.parse(window.AndroidPrinter.getPrinterDiagnostics());
+      diagHtml = `
+        <div style="background:#11141c;padding:12px;border-radius:12px;font-family:monospace;font-size:13px;line-height:1.5;">
+          <div><strong>Masung V3.0 SDK (com.msprintsdk + libmsprintdata1.so):</strong> ✓ UGRAĐEN (${escHtml(diag.masungSdkVersion || 'V3.0')})</div>
+          <div><strong>W80 80mm SDK (printerlibs.jar / PL2303 + ICS):</strong> ${diag.w80SdkLoaded ? '✓ UGRAĐEN' : 'Nije učitan'}</div>
+          <div><strong>Pronađeni USB uređaji (${(diag.usbDevices||[]).length}):</strong></div>
+          ${(diag.usbDevices||[]).map(u => `<div style="padding-left:12px;color:#4ade80;">• ${escHtml(u.name)} [${escHtml(u.vidPidHex || (u.vendorId+':'+u.productId))}] → <strong>${escHtml(u.driverMatch || '')}</strong> (Dozvola: ${u.hasPermission})</div>`).join("") || '<div style="padding-left:12px;color:#fbbf24;">• Nema detektovanih USB štampača</div>'}
+          <div style="margin-top:6px;"><strong>Dostupni serijski portovi:</strong> ${(diag.serialPorts||[]).join(", ") || "Nema /dev/ttyS* sa rw pristupom"}</div>
+        </div>
+      `;
+    } catch (e) {
+      diagHtml = `<p style="color:var(--red);">Greška pri čitanju dijagnostike: ${escHtml(e.message)}</p>`;
+    }
+  }
+
+  box.innerHTML = `
+    <div class="admin-box">
+      <h3>Masung (美松) Termalni Štampač — Povezivanje i Test</h3>
+      ${diagHtml}
+      <div class="form-grid" style="margin-top:16px;">
+        <div class="field">
+          <label>Režim komunikacije sa štampačem</label>
+          <select id="setPrinterMode">
+            <option value="AUTO" ${db.settings.printerMode==='AUTO'?'selected':''}>AUTO (Automatski bira Masung V3.0 / W80 SDK / USB / Serial)</option>
+            <option value="MASUNG_V3_SDK" ${db.settings.printerMode==='MASUNG_V3_SDK'?'selected':''}>Masung V3.0 SDK (com.msprintsdk - VID 0x0519)</option>
+            <option value="W80_SDK" ${db.settings.printerMode==='W80_SDK'?'selected':''}>W80 80mm SDK (printerlibs.jar - PL2303 0x067B / 0x0FE6)</option>
+            <option value="ANDROID_USB" ${db.settings.printerMode==='ANDROID_USB'?'selected':''}>Direktni Android USB Host (ESC/POS)</option>
+            <option value="ANDROID_SERIAL" ${db.settings.printerMode==='ANDROID_SERIAL'?'selected':''}>Interni Serijski Port (/dev/ttyS*)</option>
+            <option value="WEBUSB" ${db.settings.printerMode==='WEBUSB'?'selected':''}>Chrome WebUSB</option>
+            <option value="RAWBT" ${db.settings.printerMode==='RAWBT'?'selected':''}>RawBT Android servis</option>
+            <option value="BROWSER" ${db.settings.printerMode==='BROWSER'?'selected':''}>Windows / Sistemski dijalog štampe</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Serijski port (ako je štampač na UART/RS232)</label>
+          <select id="setSerialPort">
+            ${["/dev/ttyS1","/dev/ttyS2","/dev/ttyS3","/dev/ttyS4","/dev/ttyS0","/dev/ttyUSB0","/dev/ttyWK0","/dev/ttyWK1"].map(p =>
+              `<option value="${p}" ${db.settings.serialPort===p?'selected':''}>${p}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>Brzina serijskog porta (Baud Rate)</label>
+          <select id="setBaudRate">
+            ${[115200, 38400, 19200, 9600].map(b =>
+              `<option value="${b}" ${Number(db.settings.baudRate)===b?'selected':''}>${b}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>Širina termo-rolne</label>
+          <select id="setPaperWidth">
+            <option value="80" ${Number(db.settings.paperWidth)===80?'selected':''}>80 mm (48 karaktera)</option>
+            <option value="58" ${Number(db.settings.paperWidth)===58?'selected':''}>58 mm (32 karaktera)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Automatski sjekač papira (Masung / W80 Cutter)</label>
+          <select id="setAutoCut">
+            <option value="MASUNG_HALF" ${db.settings.autoCut && db.settings.cutMode!=='MASUNG_FULL' && db.settings.cutMode!=='GSV_FEED_CUT'?'selected':''}>Polurez — Masung ESC m (listić ne pada na pod)</option>
+            <option value="MASUNG_FULL" ${db.settings.autoCut && db.settings.cutMode==='MASUNG_FULL'?'selected':''}>Puni rez — Masung ESC i (1B 69 00)</option>
+            <option value="GSV_FEED_CUT" ${db.settings.autoCut && db.settings.cutMode==='GSV_FEED_CUT'?'selected':''}>Pomak i rez — W80 GS V (1D 56 42 00)</option>
+            <option value="OFF" ${!db.settings.autoCut?'selected':''}>Isključen sjekač</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>CODE128 Barkod na listiću</label>
+          <select id="setBarcode">
+            <option value="yes" ${db.settings.printBarcode?'selected':''}>Štampaj barkod</option>
+            <option value="no" ${!db.settings.printBarcode?'selected':''}>Bez barkoda</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+        <button class="btn-sm primary" onclick="savePrinterAndSystemSettings()">💾 Sačuvaj podešavanja</button>
+        <button class="btn-sm success" onclick="runTestPrint()">🖨 ODŠTAMPAJ TEST LISTIĆ</button>
+        <button class="btn-sm" onclick="requestAndroidOrWebUsbPermission()">🔌 Zatraži USB dozvolu za štampač</button>
+      </div>
+    </div>
+
+    <div class="admin-box">
+      <h3>Podaci o lokalu i sigurnost</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Naziv na vrhu ekrana i listića</label>
+          <input type="text" id="setStoreName" value="${escHtml(db.settings.storeName)}">
+        </div>
+        <div class="field">
+          <label>Podnaslov na ekranu</label>
+          <input type="text" id="setStoreSub" value="${escHtml(db.settings.storeSub)}">
+        </div>
+        <div class="field">
+          <label>Valuta (€, RSD, KM)</label>
+          <input type="text" id="setCurrency" value="${escHtml(db.settings.currency)}">
+        </div>
+        <div class="field">
+          <label>Admin PIN kod</label>
+          <input type="text" id="setAdminPin" value="${escHtml(db.settings.adminPin)}">
+        </div>
+        <div class="field">
+          <label>Poruka na dnu listića</label>
+          <input type="text" id="setFooter" value="${escHtml(db.settings.receiptFooter)}">
+        </div>
+        <div class="field">
+          <label>Broj kopija listića po porudžbini</label>
+          <select id="setCopies">
+            <option value="1" ${Number(db.settings.copies)===1?'selected':''}>1 listić</option>
+            <option value="2" ${Number(db.settings.copies)===2?'selected':''}>2 listića (kupac + kuhinja)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn-sm primary" onclick="savePrinterAndSystemSettings()">💾 Sačuvaj sve</button>
+        <button class="btn-sm" onclick="exportFullBackup()">⬇ Bekap menija i podataka (.json)</button>
+        <label class="btn-sm" style="cursor:pointer;">
+          ⬆ Učitaj bekap (.json)
+          <input type="file" accept=".json" style="display:none;" onchange="importFullBackup(event)">
+        </label>
+        <button class="btn-sm danger" onclick="resetOrdersToZero()">🗑 Nuliraj sve test listiće i kreni od #001</button>
+      </div>
+    </div>
+  `;
+}
+
+function savePrinterAndSystemSettings() {
+  db.settings.printerMode = document.getElementById("setPrinterMode").value;
+  db.settings.serialPort = document.getElementById("setSerialPort").value;
+  db.settings.baudRate = Number(document.getElementById("setBaudRate").value) || 115200;
+  db.settings.paperWidth = Number(document.getElementById("setPaperWidth").value) || 80;
+  const cutVal = document.getElementById("setAutoCut").value;
+  db.settings.autoCut = cutVal !== "OFF";
+  if (cutVal !== "OFF") db.settings.cutMode = cutVal;
+  db.settings.printBarcode = document.getElementById("setBarcode").value === "yes";
+  db.settings.storeName = document.getElementById("setStoreName").value.trim() || "PORUČI OVDE";
+  db.settings.storeSub = document.getElementById("setStoreSub").value.trim();
+  db.settings.currency = document.getElementById("setCurrency").value.trim() || "€";
+  db.settings.adminPin = document.getElementById("setAdminPin").value.trim() || "1234";
+  db.settings.receiptFooter = document.getElementById("setFooter").value.trim();
+  db.settings.copies = Number(document.getElementById("setCopies").value) || 1;
+  saveDb();
+  alert("Podešavanja su sačuvana!");
+  renderAdminTab();
+}
+
+async function requestAndroidOrWebUsbPermission() {
+  if (window.AndroidPrinter && typeof window.AndroidPrinter.requestUsbPermission === "function") {
+    const msg = window.AndroidPrinter.requestUsbPermission();
+    alert(msg);
+    setTimeout(() => renderAdminTab(), 1000);
+    return;
+  }
+  if (navigator.usb) {
+    try {
+      webUsbDevice = await navigator.usb.requestDevice({ filters: [] });
+      updateAdminBridgeBadge();
+      alert("USB štampač povezan: " + (webUsbDevice.productName || "USB Printer"));
+    } catch (e) {
+      alert("WebUSB: " + e.message);
+    }
+  } else {
+    alert("Ovaj režim zahtijeva instaliran Android APK na kiosku ili HTTPS/localhost Chrome.");
+  }
+}
+
+async function runTestPrint() {
+  const testOrder = {
+    orderNo: 888,
+    orderNoFormatted: "TEST",
+    shiftId: db.currentShift.id,
+    createdAt: new Date().toISOString(),
+    total: 5.80,
+    lines: [
+      {
+        qty: 1,
+        name: "Gyros Tortilja",
+        variantName: "Tortilja (XL)",
+        unitPrice: 5.80,
+        extras: [{ name: "Tzatziki", price: 0 }, { name: "Pomfrit", price: 0 }]
+      }
+    ]
+  };
+  const res = await sendEscPosToPrinter(buildEscPosBytes(testOrder), renderReceiptHtml(testOrder));
+  alert((res.ok ? "✓ USPJEŠNO: " : "⚠ STATUS: ") + res.method + " — " + res.message);
+}
+
+function exportFullBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kiosk_meni_bekap.json";
+  a.click();
+}
+
+function importFullBackup(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.items)) {
+        db = parsed;
+        saveDb();
+        alert("Bekap uspješno učitan!");
+        renderAdminTab();
+      }
+    } catch (err) {
+      alert("Neispravan JSON fajl.");
+    }
+  };
+  r.readAsText(f);
+}
+
+function resetOrdersToZero() {
+  if (!confirm("Obrisati SVE dosadašnje test listiće i smjene i vratiti brojač na #001?")) return;
+  db.orders = [];
+  db.closedShifts = [];
+  db.orderCounter = 1;
+  db.currentShift = { id: "SMJENA-1", startedAt: new Date().toISOString() };
+  saveDb();
+  alert("Brojač vraćen na #001, istorija test listića obrisana.");
+  renderAdminTab();
+}
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Callback hook when native Android grants USB permission asynchronously
+window.onAndroidUsbPermissionResult = function() {
+  updateAdminBridgeBadge();
+  if (document.getElementById("adminScreen").classList.contains("open") && currentAdminTab === "printer") {
+    renderAdminTab();
+  }
+};
+
+// Boot
+renderAll();
+touchActivity();
+</script>
+</body>
+</html>

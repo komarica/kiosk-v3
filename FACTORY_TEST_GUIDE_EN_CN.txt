@@ -1,0 +1,27 @@
+================================================================================
+KIOSK POS v3.0 — PRE-INTEGRATED OFFICIAL MASUNG V3.0 + W80 ANDROID SDK PACKAGE
+For: Letine Engineering Team (23.8" Vertical Android Self-Service Kiosk)
+================================================================================
+
+[中文说明 — 致乐庭 (Letine) 工程测试团队]
+
+您好！我们已将贵司提供的《PrintDemoUsb20200628.zip》（美松 V3.0 官方 SDK）与《W80安卓打印机SDK.zip》（W80 热敏打印机 SDK）全部完整集成进本 Android 原生工程 (`android-kiosk-app`) 中，无需再手动拷贝任何 `.jar` 或 `.so` 文件！
+
+1. 已内置的官方 SDK 与驱动文件：
+   - 美松 V3.0 官方 SDK (`com.msprintsdk.UsbDriver` / `PrintCmd` / `JNAData1` + `libmsprintdata1.so` + `libjnidispatch.so` + `jna.jar`)：支持 VID `0x0519` (PID `0x2013` / `0x2015`)，默认使用美松原生切刀指令 `1B 6D 01`（半切，防止小票掉落地面，后台可切换 `1B 69 00` 全切或 `1D 56 42 00`）。
+   - W80 80mm 官方 SDK (`app/libs/printerlibs.jar` -> `com.lvrenyang.io.USBPrinting` & `Pos`)：完整支持 PL2303 USB转串口芯片 (`VID:0x067B PID:0x2303`) 控制握手及 `VID:0x0FE6 PID:0x811E` 打印机。
+   - 通用 Android USB Host Bulk 传输与串口 (`/dev/ttyS0`~`/dev/ttyS4`) 自动兜底。
+
+2. 一键编译与装机测试步骤：
+   - 直接用 Android Studio 打开 `android-kiosk-app` 文件夹，点击 `Build -> Build APK(s)`（或在终端执行 `./gradlew assembleRelease`），即可直接生成可安装的 `app-release.apk`。
+   - 安装到 23.8 寸自助终端后：首次启动如弹出 USB 权限框请勾选“默认允许”并确定。
+   - 点餐出票测试：点击任意菜品 -> 加入订单 -> 点击底部绿色按钮 `UZMI LISTIĆ` -> 打印机立即打印小票并切纸。
+   - 硬件诊断后台：点击右上角 `⚙` -> 输入密码 `1234` -> 点击 `OK` -> 选择顶部第 4 项 `4. Masung Štampač i Sistem` -> 可实时查看识别到的 USB `VID:PID`、匹配的官方驱动及切刀模式，点击绿色按钮 `ODŠTAMPAJ TEST LISTIĆ` 即可打印测试页。
+
+--------------------------------------------------------------------------------
+[ENGLISH — FOR LETINE ENGINEERING & QA TEAM]
+
+1. BOTH official SDKs from your RAR archive are now 100% embedded inside `android-kiosk-app/`:
+   - `com.msprintsdk.*` + `jniLibs` (`libmsprintdata1.so`, `libjnidispatch.so`, `jna.jar`, `jna-platform.jar`) from `PrintDemoUsb20200628.zip` (VID `0x0519`, PID `0x2013` / `0x2015`).
+   - `printerlibs.jar` (`com.lvrenyang.io.USBPrinting` & `Pos`) from `W80安卓打印机SDK.zip` (PL2303 `0x067B:0x2303` & ICS `0x0FE6:0x811E`).
+2. No manual `.jar` or `.so` copying is needed. Simply open `android-kiosk-app` in Android Studio and run `Build -> Build APK(s)` (or `./gradlew assembleRelease`), install `app-release.apk` on the 23.8" kiosk, grant USB permission, and test ordering or use Admin (`⚙` -> PIN `1234` -> Tab 4 -> `ODŠTAMPAJ TEST LISTIĆ`).

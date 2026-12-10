@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kioskpos.masung'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.kioskpos.masung"
+        minSdk 21
+        targetSdk 34
+        versionCode 3
+        versionName "3.0"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Pre-signed with debug key so assembleRelease immediately produces an installable APK for kiosk testing
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/NOTICE']
+        }
+    }
+}
+
+dependencies {
+    // Includes official Masung JNA (jna.jar, jna-platform.jar) + W80 SDK (printerlibs.jar)
+    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+}

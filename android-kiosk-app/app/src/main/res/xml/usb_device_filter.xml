@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Official Masung V3.0 USB Thermal Printers (PrintDemoUsb UsbDriver.java) -->
+    <usb-device vendor-id="1305" product-id="8211" /> <!-- 0x0519 : 0x2013 -->
+    <usb-device vendor-id="1305" product-id="8213" /> <!-- 0x0519 : 0x2015 -->
+
+    <!-- Official W80 80mm Android Printer SDK (W80 device_filter.xml) -->
+    <usb-device vendor-id="1659" product-id="8963" />  <!-- 0x067B : 0x2303 Prolific PL2303 USB-Serial -->
+    <usb-device vendor-id="4070" product-id="33054" /> <!-- 0x0FE6 : 0x811E W80 ICS USB -->
+
+    <!-- Additional Masung / STM32 / GD32 / Generic Class 7 Printers -->
+    <usb-device class="7" />
+    <usb-device vendor-id="1155" />  <!-- 0x0483 STM32 -->
+    <usb-device vendor-id="10473" /> <!-- 0x28E9 GD32 -->
+    <usb-device vendor-id="8137" />  <!-- 0x1FC9 NXP -->
+    <usb-device vendor-id="6790" />  <!-- 0x1A86 CH340 -->
+    <usb-device vendor-id="1027" />  <!-- 0x0403 FTDI -->
+</resources>

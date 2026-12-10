@@ -1,0 +1,42 @@
+================================================================================
+UPUTSTVO ZA VAS — KIOSK POS v2.0 (23.8" EKRAN + MASUNG ŠTAMPAČ + ADMIN PANEL)
+================================================================================
+
+ŠTA SE NALAZI U OVOM ZIP PAKETU:
+
+1. android-kiosk-app/
+   Kompletna izvorna Android aplikacija (.APK projekat) za vaš 23.8" Android kiosk,
+   sa ugrađenim drajverom za fabrički Masung (美松) termalni štampač (preko USB-a,
+   zvaničnog Masung SDK-a i internog serijskog porta /dev/ttyS1..4), zaključanim
+   fullscreen kiosk ekranom i automatskim paljenjem čim se kiosk uključi u struju.
+
+2. standalone-webapp/
+   Samostalna offline verzija softvera (index.html) koju možete odmah otvoriti
+   dvoklikom na svom računaru/laptopu da testirate kompletan meni, dodavanje jela,
+   slika, cijena i smjenske/dnevne/mjesečne/godišnje izvještaje (Admin PIN: 1234).
+   Takođe radi direktno i na Windows kioscima u Chrome-u (--kiosk --kiosk-printing).
+
+3. FACTORY_TEST_GUIDE_EN_CN.txt
+   Tehničko uputstvo napisano NA KINESKOM i ENGLESKOM jeziku direktno za Letine
+   inženjere u fabrici!
+
+--------------------------------------------------------------------------------
+KAKO POSLATI FABRICI NA TESTIRANJE (2 OPCIJE):
+
+OPCIJA A — Pošaljite ovaj ZIP direktno Letine inženjerima uz poruku ispod:
+Unutra je već spremno uputstvo na kineskom jeziku (FACTORY_TEST_GUIDE_EN_CN.txt)
+i folder `android-kiosk-app/app/libs/` u koji njihov inženjer može ubaciti njihov
+`美松打印机SDK包.rar` i kompajlirati APK za 60 sekundi u svom Android Studio-u.
+
+OPCIJA B — Ako fabrika traži da im pošaljete već gotov instalacioni `.apk` fajl:
+Pošto `.apk` mora biti binarno kompajliran Android SDK alatom:
+  • Način 1 (Bez instalacije ičega na vašem računaru — preko GitHub-a za 2 minuta):
+    1. Napravite besplatan nalog/repozitorijum na github.com
+    2. Otpremite raspakovan sadržaj ovog ZIP-a (uključujući `.github/workflows/build-apk.yml`)
+    3. Kliknite na tab "Actions" na GitHub-u -> sačekajte ~2 minuta i preuzmite gotov,
+       potpisan `KioskPOS-Masung-v2.0-APK` (.apk fajl) koji šaljete fabrici!
+  • Način 2 (Preko Android Studio-a na računaru):
+    1. Otvorite folder `android-kiosk-app` u besplatnom programu Android Studio
+    2. (Opciono) Raspakujte `美松打印机SDK包.rar` koji vam je fabrika poslala na WhatsApp
+       i prekopirajte `.jar` fajl u `android-kiosk-app/app/libs/`
+    3. Kliknite `Build -> Build Bundle(s) / APK(s) -> Build APK(s)` i pošaljite dobijeni `.apk` fabrici.
